@@ -30,6 +30,11 @@ project that shows product + engineering + AI skills. Build small, working, and 
   sentences from the summary by sentiment keywords, so it stays grounded without a real call.
 - An OpenAI code path also exists as a secondary provider (used only if `OPENAI_API_KEY`
   is set and `GEMINI_API_KEY` is not) but is unused/untested.
+- Both API routes are protected by a simple in-memory per-IP rate limit
+  (`app/lib/rateLimit.ts`, 10 requests/minute/IP). It's approximate under serverless
+  (each instance has separate memory) but blocks casual abuse of the free AI quota,
+  which is the real risk on a public, unauthenticated demo link — not a data/secrets risk,
+  since the API keys stay server-side and the app has no accounts or stored data.
 
 ## In Scope Now
 1. **Backlog Assistant** — idea → user story + acceptance criteria + priority/effort. Built.
@@ -48,11 +53,14 @@ project that shows product + engineering + AI skills. Build small, working, and 
   not dropped.
 
 ## Demo Hosting (separate from the AWS goal)
-- Hatchable (free, MCP-based, works with Claude Code) is a candidate for a fast,
-  zero-setup live demo URL if one is needed before AWS deployment happens.
-- This does NOT replace the AWS deployment goal — Hatchable abstracts away
-  infrastructure, which is the opposite of what the AWS milestone is for. Treat it as
-  an interim/parallel option only, not the deployment plan.
+- Decided: Vercel, not Hatchable, for the live demo link. Reasoning: first-class
+  Next.js support (zero-config deploy), auto-redeploy on `git push` (a real CI/CD
+  signal), and env vars set in its dashboard rather than committed (secrets hygiene) —
+  all more demonstrative of technical skill than Hatchable's zero-setup abstraction.
+- Hatchable isn't ruled out generally — it's still a reasonable choice for a fast,
+  zero-account throwaway demo in some future context — it just isn't the fit for this
+  project's durable, linkable interview demo.
+- This does NOT replace the AWS deployment goal, which stays a deferred milestone.
 
 ## Explicitly Out of Scope (for now)
 - Auth/login

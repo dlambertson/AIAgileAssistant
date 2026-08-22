@@ -22,6 +22,8 @@ Portfolio project focused on being small, working, and explainable. See
   silently falling back to the mock, so you always know if you're seeing real AI output.
 - **Rule-based Priority/Effort**: computed with keyword heuristics, not the LLM — kept
   deterministic and separate from generation on purpose.
+- **Per-IP rate limiting**: both API routes cap requests per IP to protect the free AI
+  quota on a public, unauthenticated demo link — see `app/lib/rateLimit.ts`.
 
 ## Run locally
 
@@ -41,6 +43,7 @@ app/
   lib/aiProvider.ts           # Shared Gemini/OpenAI client + JSON response parsing
   lib/backlogHeuristics.ts    # Backlog priority/effort scoring + mock generator (tested)
   lib/retroHeuristics.ts      # Retro mock generator (tested)
+  lib/rateLimit.ts            # Per-IP rate limiting for both API routes (tested)
   api/generate/route.ts       # Backlog Assistant endpoint
   api/retro/route.ts          # Retro Assistant endpoint
 ```

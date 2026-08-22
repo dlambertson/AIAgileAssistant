@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAIContent, extractJsonObject } from "../../lib/aiProvider";
 import { mockRetroResponse, type RetroResult } from "../../lib/retroHeuristics";
+import { getClientIp, isRateLimited } from "../../lib/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -31,6 +32,13 @@ async function generateRetro(summary: string): Promise<RetroResult> {
 
 export async function POST(req: Request) {
   try {
+    if (isRateLimited(getClientIp(req))) {
+      return NextResponse.json(
+        { error: "Too many requests. Please wait a minute and try again." },
+        { status: 429 }
+      );
+    }
+
     const body = (await req.json().catch(() => null)) as { summary?: unknown } | null;
     const summary = typeof body?.summary === "string" ? body.summary.trim() : "";
 

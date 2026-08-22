@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAIContent, extractJsonObject } from "../../lib/aiProvider";
 import { inferPriorityEffortFromIdea, mockBacklogResponse, type BacklogResult } from "../../lib/backlogHeuristics";
+import { getClientIp, isRateLimited } from "../../lib/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -29,6 +30,13 @@ async function generateWithAI(idea: string): Promise<BacklogResult> {
 
 export async function POST(req: Request) {
   try {
+    if (isRateLimited(getClientIp(req))) {
+      return NextResponse.json(
+        { error: "Too many requests. Please wait a minute and try again." },
+        { status: 429 }
+      );
+    }
+
     const body = (await req.json().catch(() => null)) as { idea?: unknown } | null;
     const idea = typeof body?.idea === "string" ? body.idea.trim() : "";
 
