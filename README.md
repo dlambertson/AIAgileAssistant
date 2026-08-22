@@ -31,14 +31,18 @@ Portfolio project focused on being small, working, and explainable. See
    app still runs and returns mock responses.
 3. `npm run dev` → open [http://localhost:3000](http://localhost:3000)
 
+Run the unit tests with `npm test` (Vitest).
+
 ## Project structure
 
 ```
 app/
-  page.tsx                # Tabbed UI: Backlog Assistant / Retro Assistant
-  lib/aiProvider.ts        # Shared Gemini/OpenAI client + JSON response parsing
-  api/generate/route.ts    # Backlog Assistant endpoint
-  api/retro/route.ts       # Retro Assistant endpoint
+  page.tsx                    # Tabbed UI: Backlog Assistant / Retro Assistant
+  lib/aiProvider.ts           # Shared Gemini/OpenAI client + JSON response parsing
+  lib/backlogHeuristics.ts    # Backlog priority/effort scoring + mock generator (tested)
+  lib/retroHeuristics.ts      # Retro mock generator (tested)
+  api/generate/route.ts       # Backlog Assistant endpoint
+  api/retro/route.ts          # Retro Assistant endpoint
 ```
 
 ## API
