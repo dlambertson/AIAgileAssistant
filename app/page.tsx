@@ -108,7 +108,10 @@ export default function HomePage() {
     <main style={styles.main}>
       <div style={styles.card}>
         <div style={styles.headerRow}>
-          <h1 style={styles.h1}>AI Agile Assistant</h1>
+          <div style={styles.brandRow}>
+            <img src="/icon.png" alt="" style={styles.logo} />
+            <h1 style={styles.h1}>AI Agile Assistant</h1>
+          </div>
           {result ? (
             // Tells the viewer whether they're looking at a real AI call or the deterministic
             // fallback (only shown when no AI key is configured) — not an error state.
@@ -259,6 +262,8 @@ const styles: Record<string, CSSProperties> = {
     flexWrap: "wrap",
     gap: 10
   },
+  brandRow: { display: "flex", alignItems: "center", gap: 10 },
+  logo: { width: 36, height: 36, flexShrink: 0 },
   h1: { margin: 0, fontSize: 28, letterSpacing: -0.2 },
   h2: { margin: "18px 0 8px", fontSize: 16, opacity: 0.95 },
   p: { marginTop: 8, marginBottom: 18, opacity: 0.9, lineHeight: 1.5 },
