@@ -13,9 +13,11 @@ const SYSTEM_PROMPT = [
   "Acceptance criteria must be concise, testable statements."
 ].join("\n");
 
-async function generateWithAI(idea: string): Promise<BacklogResult> {
+type ApiResult = BacklogResult & { source: "ai" | "mock" };
+
+async function generateWithAI(idea: string): Promise<ApiResult> {
   const content = await getAIContent(SYSTEM_PROMPT, `Product idea:\n${idea}\n\nRespond with JSON only.`);
-  if (!content) return mockBacklogResponse(idea);
+  if (!content) return { ...mockBacklogResponse(idea), source: "mock" };
 
   const parsed = extractJsonObject(content);
   return {
@@ -24,7 +26,8 @@ async function generateWithAI(idea: string): Promise<BacklogResult> {
       ? parsed.acceptanceCriteria.map((x: unknown) => String(x).trim()).filter(Boolean).slice(0, 5)
       : [],
     // Priority/effort are inferred server-side so they remain available with real or mock AI.
-    ...inferPriorityEffortFromIdea(idea)
+    ...inferPriorityEffortFromIdea(idea),
+    source: "ai"
   };
 }
 

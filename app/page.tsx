@@ -4,6 +4,8 @@ import { type CSSProperties, useMemo, useState } from "react";
 
 type Mode = "backlog" | "retro";
 
+type Source = "ai" | "mock";
+
 type BacklogResult = {
   kind: "backlog";
   userStory: string;
@@ -11,6 +13,7 @@ type BacklogResult = {
   // Planning signals shown as badges to support quick grooming decisions.
   priority: "H" | "M" | "L";
   effort: "S" | "M" | "L";
+  source: Source;
 };
 
 type RetroResult = {
@@ -18,6 +21,7 @@ type RetroResult = {
   whatWentWell: string[];
   whatDidntGoWell: string[];
   actionItems: string[];
+  source: Source;
 };
 
 type Result = BacklogResult | RetroResult;
@@ -62,7 +66,8 @@ export default function HomePage() {
             ? data.acceptanceCriteria.map((x: unknown) => String(x))
             : [],
           priority: data?.priority === "H" || data?.priority === "M" || data?.priority === "L" ? data.priority : "M",
-          effort: data?.effort === "S" || data?.effort === "M" || data?.effort === "L" ? data.effort : "M"
+          effort: data?.effort === "S" || data?.effort === "M" || data?.effort === "L" ? data.effort : "M",
+          source: data?.source === "ai" ? "ai" : "mock"
         });
       } else {
         const res = await fetch("/api/retro", {
@@ -80,7 +85,8 @@ export default function HomePage() {
           whatDidntGoWell: Array.isArray(data?.whatDidntGoWell)
             ? data.whatDidntGoWell.map((x: unknown) => String(x))
             : [],
-          actionItems: Array.isArray(data?.actionItems) ? data.actionItems.map((x: unknown) => String(x)) : []
+          actionItems: Array.isArray(data?.actionItems) ? data.actionItems.map((x: unknown) => String(x)) : [],
+          source: data?.source === "ai" ? "ai" : "mock"
         });
       }
     } catch (err) {
@@ -101,7 +107,19 @@ export default function HomePage() {
   return (
     <main style={styles.main}>
       <div style={styles.card}>
-        <h1 style={styles.h1}>AI Agile Assistant</h1>
+        <div style={styles.headerRow}>
+          <h1 style={styles.h1}>AI Agile Assistant</h1>
+          {result ? (
+            // Tells the viewer whether they're looking at a real AI call or the deterministic
+            // fallback (only shown when no AI key is configured) — not an error state.
+            <span
+              style={result.source === "ai" ? { ...styles.badge, ...styles.statusLive } : { ...styles.badge, ...styles.statusMock }}
+              aria-label="AI response source"
+            >
+              {result.source === "ai" ? "● Live AI response" : "● Placeholder response"}
+            </span>
+          ) : null}
+        </div>
 
         <div style={styles.tabRow} role="tablist" aria-label="Assistant mode">
           <button
@@ -213,13 +231,6 @@ export default function HomePage() {
             </ul>
           </section>
         ) : null}
-
-        <footer style={styles.footer}>
-          <span>
-            API key optional: without <code>GEMINI_API_KEY</code> or <code>OPENAI_API_KEY</code> you'll get a
-            placeholder response.
-          </span>
-        </footer>
       </div>
     </main>
   );
@@ -240,6 +251,13 @@ const styles: Record<string, CSSProperties> = {
     borderRadius: 16,
     padding: 24,
     boxShadow: "0 20px 60px rgba(0,0,0,0.45)"
+  },
+  headerRow: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 10
   },
   h1: { margin: 0, fontSize: 28, letterSpacing: -0.2 },
   h2: { margin: "18px 0 8px", fontSize: 16, opacity: 0.95 },
@@ -322,6 +340,16 @@ const styles: Record<string, CSSProperties> = {
     background: "rgba(90, 160, 255, 0.14)",
     borderColor: "rgba(120, 180, 255, 0.28)"
   },
+  statusLive: {
+    background: "rgba(90, 220, 140, 0.14)",
+    borderColor: "rgba(110, 230, 150, 0.32)",
+    color: "#a6f0c0"
+  },
+  statusMock: {
+    background: "rgba(255, 200, 90, 0.14)",
+    borderColor: "rgba(255, 210, 120, 0.30)",
+    color: "#ffe1a8"
+  },
   output: {
     marginTop: 18,
     borderTop: "1px solid rgba(255,255,255,0.12)",
@@ -343,6 +371,5 @@ const styles: Record<string, CSSProperties> = {
     border: "1px solid rgba(255,110,110,0.35)",
     background: "rgba(255,80,80,0.12)",
     color: "#ffd5d5"
-  },
-  footer: { marginTop: 16, fontSize: 12, opacity: 0.75 }
+  }
 };

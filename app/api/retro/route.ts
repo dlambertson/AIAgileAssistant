@@ -18,15 +18,18 @@ function toStringList(value: unknown): string[] {
   return Array.isArray(value) ? value.map((x) => String(x).trim()).filter(Boolean).slice(0, 5) : [];
 }
 
-async function generateRetro(summary: string): Promise<RetroResult> {
+type ApiResult = RetroResult & { source: "ai" | "mock" };
+
+async function generateRetro(summary: string): Promise<ApiResult> {
   const content = await getAIContent(SYSTEM_PROMPT, `Sprint summary:\n${summary}\n\nRespond with JSON only.`);
-  if (!content) return mockRetroResponse(summary);
+  if (!content) return { ...mockRetroResponse(summary), source: "mock" };
 
   const parsed = extractJsonObject(content);
   return {
     whatWentWell: toStringList(parsed?.whatWentWell),
     whatDidntGoWell: toStringList(parsed?.whatDidntGoWell),
-    actionItems: toStringList(parsed?.actionItems)
+    actionItems: toStringList(parsed?.actionItems),
+    source: "ai"
   };
 }
 
