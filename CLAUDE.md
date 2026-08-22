@@ -1,0 +1,66 @@
+# AI Agile Assistant
+
+## Purpose
+Portfolio/learning project. Goals: get hands-on with modern AI-assisted dev workflows,
+get back into coding after time in product ownership, and end up with a demonstrable
+project that shows product + engineering + AI skills. Build small, working, and explainable
+— not a half-finished "big system."
+
+## Current State
+- Next.js (App Router) + React + TypeScript, running locally at localhost:3000.
+- Structure: `app/page.tsx` (tabbed UI), `app/api/generate/route.ts` (backlog),
+  `app/api/retro/route.ts` (retro), `app/lib/aiProvider.ts` (shared Gemini/OpenAI client
+  + JSON parsing used by both routes).
+- Two working flows, switchable via tabs on the single page:
+  - Backlog Assistant: idea → User Story, Acceptance Criteria, Priority badge, Effort badge.
+  - Retro Assistant: sprint summary → What Went Well, What Didn't Go Well, Action Items.
+- Priority (H/M/L) and Effort (S/M/L) are rule-based (`inferPriorityEffortFromIdea()`),
+  not AI-generated.
+- Real AI is connected: Gemini free tier (`gemini-3.5-flash-lite`) via `GEMINI_API_KEY`
+  in `.env.local`. No billing linked to the Google Cloud project, so usage cannot incur
+  charges — requests just fail with a 429 past the free quota.
+- Mock response path is used when no API key is set, for both flows. The backlog mock is
+  deliberately sophisticated (infers persona, intent, business value; avoids meta/framing
+  stories like "As a Product Owner, I want to translate an idea..."). The retro mock buckets
+  sentences from the summary by sentiment keywords, so it stays grounded without a real call.
+- An OpenAI code path also exists as a secondary provider (used only if `OPENAI_API_KEY`
+  is set and `GEMINI_API_KEY` is not) but is unused/untested.
+
+## In Scope Now
+1. **Backlog Assistant** — idea → user story + acceptance criteria + priority/effort. Built.
+2. **Ceremony Assistant** — sprint retro (What Went Well / Didn't / Action Items). Built.
+   Sprint goals generation is a possible future addition, not yet started.
+
+## AI Approach
+- Decided: Gemini free tier over Ollama/paid APIs — no local model to run, easy to
+  host later (a local Ollama model can't serve a hosted demo without its own server).
+- When a free-tier quota is exhausted, fail visibly with a clear message
+  ("AI usage limit reached, try again later") — no silent fallback to mock output.
+
+## Architecture Decisions
+- Staying on Next.js (not pivoting to Lambda + API Gateway + S3). Keeps momentum on
+  features; AWS deployment is a deferred milestone (likely Amplify or containerized),
+  not dropped.
+
+## Demo Hosting (separate from the AWS goal)
+- Hatchable (free, MCP-based, works with Claude Code) is a candidate for a fast,
+  zero-setup live demo URL if one is needed before AWS deployment happens.
+- This does NOT replace the AWS deployment goal — Hatchable abstracts away
+  infrastructure, which is the opposite of what the AWS milestone is for. Treat it as
+  an interim/parallel option only, not the deployment plan.
+
+## Explicitly Out of Scope (for now)
+- Auth/login
+- Chat-style UI (current form-based "Generate" flow stays)
+- Refinement/risk analysis features
+- Over-engineered routing logic
+
+## Dev Philosophy
+- Start simple, progressively enhance.
+- Keep lightweight, beginner-friendly comments in code — this is for learning, not
+  just shipping.
+- This file should stay short. Update it as real decisions get made rather than
+  front-loading speculation.
+- Whenever a change affects what README.md describes (setup steps, features, API
+  shape, project structure, scope), update README.md in the same change. Keep it
+  concise — a quick orientation for an interviewer/contributor, not a full spec.

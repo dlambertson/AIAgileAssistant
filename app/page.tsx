@@ -1,0 +1,348 @@
+"use client";
+
+import { type CSSProperties, useMemo, useState } from "react";
+
+type Mode = "backlog" | "retro";
+
+type BacklogResult = {
+  kind: "backlog";
+  userStory: string;
+  acceptanceCriteria: string[];
+  // Planning signals shown as badges to support quick grooming decisions.
+  priority: "H" | "M" | "L";
+  effort: "S" | "M" | "L";
+};
+
+type RetroResult = {
+  kind: "retro";
+  whatWentWell: string[];
+  whatDidntGoWell: string[];
+  actionItems: string[];
+};
+
+type Result = BacklogResult | RetroResult;
+
+export default function HomePage() {
+  const [mode, setMode] = useState<Mode>("backlog");
+  const [idea, setIdea] = useState("");
+  const [sprintSummary, setSprintSummary] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
+
+  const input = mode === "backlog" ? idea : sprintSummary;
+  const canGenerate = useMemo(() => input.trim().length > 0 && !loading, [input, loading]);
+
+  function switchMode(next: Mode) {
+    setMode(next);
+    setResult(null);
+    setError(null);
+  }
+
+  async function onGenerate() {
+    setError(null);
+    setResult(null);
+    setLoading(true);
+
+    try {
+      if (mode === "backlog") {
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idea })
+        });
+
+        const data = (await res.json().catch(() => null)) as any;
+        if (!res.ok) throw new Error(data?.error || "Request failed.");
+
+        setResult({
+          kind: "backlog",
+          userStory: String(data?.userStory || ""),
+          acceptanceCriteria: Array.isArray(data?.acceptanceCriteria)
+            ? data.acceptanceCriteria.map((x: unknown) => String(x))
+            : [],
+          priority: data?.priority === "H" || data?.priority === "M" || data?.priority === "L" ? data.priority : "M",
+          effort: data?.effort === "S" || data?.effort === "M" || data?.effort === "L" ? data.effort : "M"
+        });
+      } else {
+        const res = await fetch("/api/retro", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ summary: sprintSummary })
+        });
+
+        const data = (await res.json().catch(() => null)) as any;
+        if (!res.ok) throw new Error(data?.error || "Request failed.");
+
+        setResult({
+          kind: "retro",
+          whatWentWell: Array.isArray(data?.whatWentWell) ? data.whatWentWell.map((x: unknown) => String(x)) : [],
+          whatDidntGoWell: Array.isArray(data?.whatDidntGoWell)
+            ? data.whatDidntGoWell.map((x: unknown) => String(x))
+            : [],
+          actionItems: Array.isArray(data?.actionItems) ? data.actionItems.map((x: unknown) => String(x)) : []
+        });
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unknown error");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const priorityBadgeStyle = useMemo<CSSProperties | null>(() => {
+    if (!result || result.kind !== "backlog") return null;
+    const base = styles.badge;
+    if (result.priority === "H") return { ...base, ...styles.badgePriorityHigh };
+    if (result.priority === "L") return { ...base, ...styles.badgePriorityLow };
+    return { ...base, ...styles.badgePriorityMedium };
+  }, [result]);
+
+  return (
+    <main style={styles.main}>
+      <div style={styles.card}>
+        <h1 style={styles.h1}>AI Agile Assistant</h1>
+
+        <div style={styles.tabRow} role="tablist" aria-label="Assistant mode">
+          <button
+            role="tab"
+            aria-selected={mode === "backlog"}
+            onClick={() => switchMode("backlog")}
+            style={mode === "backlog" ? { ...styles.tab, ...styles.tabActive } : styles.tab}
+          >
+            Backlog Assistant
+          </button>
+          <button
+            role="tab"
+            aria-selected={mode === "retro"}
+            onClick={() => switchMode("retro")}
+            style={mode === "retro" ? { ...styles.tab, ...styles.tabActive } : styles.tab}
+          >
+            Retro Assistant
+          </button>
+        </div>
+
+        {mode === "backlog" ? (
+          <p style={styles.p}>Paste a messy product idea and get an Agile user story plus acceptance criteria.</p>
+        ) : (
+          <p style={styles.p}>Paste a rough sprint summary and get retro discussion points plus action items.</p>
+        )}
+
+        <label style={styles.label} htmlFor="input">
+          {mode === "backlog" ? "Product idea" : "Sprint summary"}
+        </label>
+        <textarea
+          id="input"
+          value={input}
+          onChange={(e) => (mode === "backlog" ? setIdea(e.target.value) : setSprintSummary(e.target.value))}
+          placeholder={
+            mode === "backlog"
+              ? "Example: I want an app that helps my team plan sprints, but our backlog is messy and requirements change..."
+              : "Example: We shipped the new checkout flow ahead of schedule, but the reporting API integration got blocked twice by unclear requirements and slipped a week..."
+          }
+          style={styles.textarea}
+          rows={7}
+        />
+
+        <div style={styles.row}>
+          <button onClick={onGenerate} disabled={!canGenerate} style={styles.button}>
+            {loading ? "Generating..." : "Generate"}
+          </button>
+          <span style={styles.hint}>
+            {loading ? "Waiting for the AI response..." : "Tip: be as specific as you can."}
+          </span>
+        </div>
+
+        {result?.kind === "backlog" ? (
+          // Badges make priority/effort scannable during quick backlog refinement.
+          <div style={styles.badgeRow} aria-label="Priority and effort">
+            <span style={priorityBadgeStyle ?? styles.badge}>{result.priority} Priority</span>
+            <span style={{ ...styles.badge, ...styles.badgeEffort }}>Effort: {result.effort}</span>
+          </div>
+        ) : null}
+
+        {error ? (
+          <div style={styles.error} role="alert">
+            {error}
+          </div>
+        ) : null}
+
+        {result?.kind === "backlog" ? (
+          <section style={styles.output}>
+            <h2 style={styles.h2}>User story</h2>
+            <div style={styles.box}>{result.userStory}</div>
+
+            <h2 style={styles.h2}>Acceptance criteria</h2>
+            <ul style={styles.list}>
+              {result.acceptanceCriteria.map((item, idx) => (
+                <li key={idx} style={styles.listItem}>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {result?.kind === "retro" ? (
+          <section style={styles.output}>
+            <h2 style={styles.h2}>What went well</h2>
+            <ul style={styles.list}>
+              {result.whatWentWell.map((item, idx) => (
+                <li key={idx} style={styles.listItem}>
+                  {item}
+                </li>
+              ))}
+            </ul>
+
+            <h2 style={styles.h2}>What didn't go well</h2>
+            <ul style={styles.list}>
+              {result.whatDidntGoWell.map((item, idx) => (
+                <li key={idx} style={styles.listItem}>
+                  {item}
+                </li>
+              ))}
+            </ul>
+
+            <h2 style={styles.h2}>Action items</h2>
+            <ul style={styles.list}>
+              {result.actionItems.map((item, idx) => (
+                <li key={idx} style={styles.listItem}>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        <footer style={styles.footer}>
+          <span>
+            API key optional: without <code>GEMINI_API_KEY</code> or <code>OPENAI_API_KEY</code> you'll get a
+            placeholder response.
+          </span>
+        </footer>
+      </div>
+    </main>
+  );
+}
+
+const styles: Record<string, CSSProperties> = {
+  main: {
+    minHeight: "100vh",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24
+  },
+  card: {
+    width: "min(900px, 100%)",
+    background: "rgba(255,255,255,0.06)",
+    border: "1px solid rgba(255,255,255,0.12)",
+    borderRadius: 16,
+    padding: 24,
+    boxShadow: "0 20px 60px rgba(0,0,0,0.45)"
+  },
+  h1: { margin: 0, fontSize: 28, letterSpacing: -0.2 },
+  h2: { margin: "18px 0 8px", fontSize: 16, opacity: 0.95 },
+  p: { marginTop: 8, marginBottom: 18, opacity: 0.9, lineHeight: 1.5 },
+  tabRow: { display: "flex", gap: 8, marginTop: 16 },
+  tab: {
+    padding: "8px 14px",
+    borderRadius: 999,
+    border: "1px solid rgba(255,255,255,0.14)",
+    background: "transparent",
+    color: "inherit",
+    opacity: 0.7,
+    fontSize: 13,
+    fontWeight: 600,
+    cursor: "pointer"
+  },
+  tabActive: {
+    background: "rgba(43,108,255,0.18)",
+    borderColor: "rgba(90,140,255,0.45)",
+    opacity: 1
+  },
+  label: { display: "block", fontSize: 13, opacity: 0.9, marginBottom: 8 },
+  textarea: {
+    width: "100%",
+    resize: "vertical",
+    padding: 12,
+    borderRadius: 12,
+    border: "1px solid rgba(255,255,255,0.16)",
+    background: "rgba(0,0,0,0.35)",
+    color: "inherit",
+    outline: "none",
+    lineHeight: 1.5
+  },
+  row: {
+    display: "flex",
+    gap: 12,
+    alignItems: "center",
+    marginTop: 12
+  },
+  button: {
+    padding: "10px 14px",
+    borderRadius: 12,
+    border: "1px solid rgba(255,255,255,0.16)",
+    background: "#2b6cff",
+    color: "#fff",
+    fontWeight: 600,
+    cursor: "pointer"
+  },
+  hint: { fontSize: 13, opacity: 0.85 },
+  badgeRow: {
+    display: "flex",
+    gap: 10,
+    marginTop: 12,
+    alignItems: "center"
+  },
+  badge: {
+    display: "inline-flex",
+    alignItems: "center",
+    padding: "6px 10px",
+    borderRadius: 999,
+    border: "1px solid rgba(255,255,255,0.14)",
+    background: "rgba(255,255,255,0.06)",
+    fontSize: 12,
+    fontWeight: 600,
+    letterSpacing: 0.2
+  },
+  badgePriorityHigh: {
+    background: "rgba(255, 80, 80, 0.16)",
+    borderColor: "rgba(255, 120, 120, 0.32)"
+  },
+  badgePriorityMedium: {
+    background: "rgba(255, 200, 90, 0.14)",
+    borderColor: "rgba(255, 210, 120, 0.30)"
+  },
+  badgePriorityLow: {
+    background: "rgba(180, 190, 210, 0.10)",
+    borderColor: "rgba(180, 190, 210, 0.22)"
+  },
+  badgeEffort: {
+    background: "rgba(90, 160, 255, 0.14)",
+    borderColor: "rgba(120, 180, 255, 0.28)"
+  },
+  output: {
+    marginTop: 18,
+    borderTop: "1px solid rgba(255,255,255,0.12)",
+    paddingTop: 14
+  },
+  box: {
+    padding: 12,
+    borderRadius: 12,
+    border: "1px solid rgba(255,255,255,0.12)",
+    background: "rgba(0,0,0,0.25)",
+    whiteSpace: "pre-wrap"
+  },
+  list: { margin: "8px 0 0", paddingLeft: 18 },
+  listItem: { margin: "6px 0", lineHeight: 1.45 },
+  error: {
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 12,
+    border: "1px solid rgba(255,110,110,0.35)",
+    background: "rgba(255,80,80,0.12)",
+    color: "#ffd5d5"
+  },
+  footer: { marginTop: 16, fontSize: 12, opacity: 0.75 }
+};
