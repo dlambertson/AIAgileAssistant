@@ -13,8 +13,9 @@ project that shows product + engineering + AI skills. Build small, working, and 
   + JSON parsing), `app/lib/backlogHeuristics.ts` + `app/lib/retroHeuristics.ts` (pure
   scoring/mock logic, pulled out of the routes so it's unit-testable). Route files stay
   thin (just request handling + wiring) since Next.js route.ts only allows HTTP-method exports.
-- Unit tests (Vitest, `npm test`) cover the three lib modules: priority/effort scoring,
-  both mock generators, and JSON parsing/provider selection in `aiProvider.ts`. No
+- Unit tests (Vitest, `npm test`) cover the four lib modules: priority/effort scoring,
+  both mock generators, JSON parsing/provider selection in `aiProvider.ts`, and the
+  per-IP rate limit in `rateLimit.ts`. No
   end-to-end tests yet — deferred as a future step, not needed at this size.
 - Two working flows, switchable via tabs on the single page:
   - Backlog Assistant: idea → User Story, Acceptance Criteria, Priority badge, Effort badge.
