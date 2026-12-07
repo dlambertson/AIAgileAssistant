@@ -47,7 +47,7 @@ project that shows product + engineering + AI skills. Build small, working, and 
 - When a free-tier quota is exhausted, fail visibly with a clear message
   ("AI usage limit reached, try again later") — no silent fallback to mock output.
 
-## Architecture Decisions
+## Architecture Decisions 
 - Staying on Next.js (not pivoting to Lambda + API Gateway + S3). Keeps momentum on
   features; AWS deployment is a deferred milestone (likely Amplify or containerized),
   not dropped.
