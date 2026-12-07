@@ -77,3 +77,7 @@ project that shows product + engineering + AI skills. Build small, working, and 
 - Whenever a change affects what README.md describes (setup steps, features, API
   shape, project structure, scope), update README.md in the same change. Keep it
   concise — a quick orientation for an interviewer/contributor, not a full spec.
+- Before committing a significant change (new feature, new route/module, changed
+  request flow or provider logic), check the Mermaid diagrams in README.md's
+  Architecture section still match the code, and update them in the same commit.
+  Keep them simple and high-level — written for someone who doesn't know the code.
