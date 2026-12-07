@@ -48,6 +48,91 @@ app/
   api/retro/route.ts          # Retro Assistant endpoint
 ```
 
+## Architecture
+
+```mermaid
+flowchart LR
+    user([User]) --> ui["Web UI<br/>(React)"]
+
+    subgraph server["Next.js server · rate-limited per IP"]
+        gen["Backlog API"]
+        retro["Retro API"]
+        ai["AI client"]
+        rules["Rule-based logic<br/>Priority/Effort · mock output"]
+    end
+
+    subgraph external["External AI"]
+        gemini["Gemini<br/>(primary)"]
+        openai["OpenAI<br/>(optional)"]
+    end
+
+    ui --> gen & retro
+    gen & retro --> ai
+    gen & retro --> rules
+    ai --> gemini
+    ai -.-> openai
+```
+
+Each API route checks the rate limit, validates input, and asks the AI client for
+a result. Priority/Effort is always computed by rules, not the AI. If no API key is
+configured, the routes return rule-based mock output instead, so the app works with
+zero setup. API keys never leave the server.
+
+### Request flow (Backlog Assistant)
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as Web UI
+    participant API as Backlog API
+    participant AI as AI client
+    participant Gemini
+
+    User->>UI: Enter idea, click Generate
+    UI->>API: POST /api/generate
+    API->>API: Check rate limit, validate input
+
+    alt API key configured
+        API->>AI: Request user story + criteria
+        AI->>Gemini: Prompt
+        Gemini-->>AI: JSON response
+        AI-->>API: Parsed result
+    else No API key
+        API->>API: Build mock result
+    end
+
+    API->>API: Add Priority/Effort (rules)
+    API-->>UI: Story, criteria, badges
+    UI-->>User: Show results
+```
+
+### Request flow (Retro Assistant)
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as Web UI
+    participant API as Retro API
+    participant AI as AI client
+    participant Gemini
+
+    User->>UI: Enter sprint summary, click Generate
+    UI->>API: POST /api/retro
+    API->>API: Check rate limit, validate input
+
+    alt API key configured
+        API->>AI: Request retro points
+        AI->>Gemini: Prompt
+        Gemini-->>AI: JSON response
+        AI-->>API: Parsed result
+    else No API key
+        API->>API: Build mock result from summary
+    end
+
+    API-->>UI: Went well, didn't go well, action items
+    UI-->>User: Show results
+```
+
 ## API
 
 `POST /api/generate` — `{ "idea": "string" }` →
