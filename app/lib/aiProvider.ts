@@ -1,5 +1,5 @@
 // Shared helpers for calling the configured AI provider (Gemini primary, OpenAI secondary)
-// and parsing JSON out of its response. Used by both /api/generate and /api/retro.
+// and parsing JSON out of its response. Used by all the API routes.
 
 export const QUOTA_ERROR_MESSAGE = "AI usage limit reached, try again later.";
 

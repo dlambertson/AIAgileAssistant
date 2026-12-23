@@ -2,7 +2,7 @@
 
 import { type CSSProperties, useMemo, useState } from "react";
 
-type Mode = "backlog" | "retro";
+type Mode = "backlog" | "sprintGoal" | "retro";
 
 type Source = "ai" | "mock";
 
@@ -24,17 +24,47 @@ type RetroResult = {
   source: Source;
 };
 
-type Result = BacklogResult | RetroResult;
+type SprintGoalResult = {
+  kind: "sprintGoal";
+  sprintGoal: string;
+  source: Source;
+};
+
+type Result = BacklogResult | SprintGoalResult | RetroResult;
+
+// The text that differs between tabs, in tab order (follows a sprint: refine, plan, reflect).
+const MODES: Record<Mode, { tab: string; description: string; inputLabel: string; placeholder: string }> = {
+  backlog: {
+    tab: "Backlog",
+    description: "Paste a messy product idea and get an Agile user story plus acceptance criteria.",
+    inputLabel: "Product idea",
+    placeholder:
+      "Example: I want an app that helps my team plan sprints, but our backlog is messy and requirements change..."
+  },
+  sprintGoal: {
+    tab: "Sprint Goal",
+    description: "Paste the backlog items planned for a sprint and get one focused sprint goal.",
+    inputLabel: "Planned backlog items (one per line)",
+    placeholder: "Example:\nGuest checkout\nApple Pay support\nOrder confirmation emails"
+  },
+  retro: {
+    tab: "Retro",
+    description: "Paste a rough sprint summary and get retro discussion points plus action items.",
+    inputLabel: "Sprint summary",
+    placeholder:
+      "Example: We shipped the new checkout flow ahead of schedule, but the reporting API integration got blocked twice by unclear requirements and slipped a week..."
+  }
+};
 
 export default function HomePage() {
   const [mode, setMode] = useState<Mode>("backlog");
-  const [idea, setIdea] = useState("");
-  const [sprintSummary, setSprintSummary] = useState("");
+  // Each tab keeps its own text, so switching tabs doesn't lose what was typed.
+  const [inputs, setInputs] = useState<Record<Mode, string>>({ backlog: "", sprintGoal: "", retro: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
 
-  const input = mode === "backlog" ? idea : sprintSummary;
+  const input = inputs[mode];
   const canGenerate = useMemo(() => input.trim().length > 0 && !loading, [input, loading]);
 
   function switchMode(next: Mode) {
@@ -53,7 +83,7 @@ export default function HomePage() {
         const res = await fetch("/api/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ idea })
+          body: JSON.stringify({ idea: input })
         });
 
         const data = (await res.json().catch(() => null)) as any;
@@ -69,11 +99,26 @@ export default function HomePage() {
           effort: data?.effort === "S" || data?.effort === "M" || data?.effort === "L" ? data.effort : "M",
           source: data?.source === "ai" ? "ai" : "mock"
         });
+      } else if (mode === "sprintGoal") {
+        const res = await fetch("/api/sprint-goal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ backlogItems: input })
+        });
+
+        const data = (await res.json().catch(() => null)) as any;
+        if (!res.ok) throw new Error(data?.error || "Request failed.");
+
+        setResult({
+          kind: "sprintGoal",
+          sprintGoal: String(data?.sprintGoal || ""),
+          source: data?.source === "ai" ? "ai" : "mock"
+        });
       } else {
         const res = await fetch("/api/retro", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ summary: sprintSummary })
+          body: JSON.stringify({ summary: input })
         });
 
         const data = (await res.json().catch(() => null)) as any;
@@ -125,42 +170,29 @@ export default function HomePage() {
         </div>
 
         <div style={styles.tabRow} role="tablist" aria-label="Assistant mode">
-          <button
-            role="tab"
-            aria-selected={mode === "backlog"}
-            onClick={() => switchMode("backlog")}
-            style={mode === "backlog" ? { ...styles.tab, ...styles.tabActive } : styles.tab}
-          >
-            Backlog Assistant
-          </button>
-          <button
-            role="tab"
-            aria-selected={mode === "retro"}
-            onClick={() => switchMode("retro")}
-            style={mode === "retro" ? { ...styles.tab, ...styles.tabActive } : styles.tab}
-          >
-            Retro Assistant
-          </button>
+          {(Object.keys(MODES) as Mode[]).map((key) => (
+            <button
+              key={key}
+              role="tab"
+              aria-selected={mode === key}
+              onClick={() => switchMode(key)}
+              style={mode === key ? { ...styles.tab, ...styles.tabActive } : styles.tab}
+            >
+              {MODES[key].tab}
+            </button>
+          ))}
         </div>
 
-        {mode === "backlog" ? (
-          <p style={styles.p}>Paste a messy product idea and get an Agile user story plus acceptance criteria.</p>
-        ) : (
-          <p style={styles.p}>Paste a rough sprint summary and get retro discussion points plus action items.</p>
-        )}
+        <p style={styles.p}>{MODES[mode].description}</p>
 
         <label style={styles.label} htmlFor="input">
-          {mode === "backlog" ? "Product idea" : "Sprint summary"}
+          {MODES[mode].inputLabel}
         </label>
         <textarea
           id="input"
           value={input}
-          onChange={(e) => (mode === "backlog" ? setIdea(e.target.value) : setSprintSummary(e.target.value))}
-          placeholder={
-            mode === "backlog"
-              ? "Example: I want an app that helps my team plan sprints, but our backlog is messy and requirements change..."
-              : "Example: We shipped the new checkout flow ahead of schedule, but the reporting API integration got blocked twice by unclear requirements and slipped a week..."
-          }
+          onChange={(e) => setInputs({ ...inputs, [mode]: e.target.value })}
+          placeholder={MODES[mode].placeholder}
           style={styles.textarea}
           rows={7}
         />
@@ -201,6 +233,13 @@ export default function HomePage() {
                 </li>
               ))}
             </ul>
+          </section>
+        ) : null}
+
+        {result?.kind === "sprintGoal" ? (
+          <section style={styles.output}>
+            <h2 style={styles.h2}>Sprint goal</h2>
+            <div style={styles.box}>{result.sprintGoal}</div>
           </section>
         ) : null}
 
@@ -267,7 +306,7 @@ const styles: Record<string, CSSProperties> = {
   h1: { margin: 0, fontSize: 28, letterSpacing: -0.2 },
   h2: { margin: "18px 0 8px", fontSize: 16, opacity: 0.95 },
   p: { marginTop: 8, marginBottom: 18, opacity: 0.9, lineHeight: 1.5 },
-  tabRow: { display: "flex", gap: 8, marginTop: 16 },
+  tabRow: { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 16 },
   tab: {
     padding: "8px 14px",
     borderRadius: 999,

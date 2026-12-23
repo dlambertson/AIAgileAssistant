@@ -9,29 +9,34 @@ project that shows product + engineering + AI skills. Build small, working, and 
 ## Current State
 - Next.js (App Router) + React + TypeScript, running locally at localhost:3000.
 - Structure: `app/page.tsx` (tabbed UI), `app/api/generate/route.ts` (backlog),
-  `app/api/retro/route.ts` (retro), `app/lib/aiProvider.ts` (shared Gemini/OpenAI client
-  + JSON parsing), `app/lib/backlogHeuristics.ts` + `app/lib/retroHeuristics.ts` (pure
-  scoring/mock logic, pulled out of the routes so it's unit-testable). Route files stay
-  thin (just request handling + wiring) since Next.js route.ts only allows HTTP-method exports.
-- Unit tests (Vitest, `npm test`) cover the four lib modules: priority/effort scoring,
-  both mock generators, JSON parsing/provider selection in `aiProvider.ts`, and the
+  `app/api/sprint-goal/route.ts` (sprint goal), `app/api/retro/route.ts` (retro),
+  `app/lib/aiProvider.ts` (shared Gemini/OpenAI client + JSON parsing),
+  `app/lib/backlogHeuristics.ts` + `app/lib/sprintGoalHeuristics.ts` +
+  `app/lib/retroHeuristics.ts` (pure scoring/mock logic, pulled out of the routes so it's
+  unit-testable). Route files stay thin (just request handling + wiring) since Next.js
+  route.ts only allows HTTP-method exports.
+- Unit tests (Vitest, `npm test`) cover the five lib modules: priority/effort scoring,
+  all three mock generators, JSON parsing/provider selection in `aiProvider.ts`, and the
   per-IP rate limit in `rateLimit.ts`. No
   end-to-end tests yet — deferred as a future step, not needed at this size.
-- Two working flows, switchable via tabs on the single page:
+- Three working flows, switchable via tabs on the single page:
   - Backlog Assistant: idea → User Story, Acceptance Criteria, Priority badge, Effort badge.
+  - Sprint Goal Assistant: planned backlog items → one Sprint Goal (no success criteria:
+    they repeated the items' own acceptance criteria). Kept to one sentence: the prompt asks
+    for max 25 words, and `firstSentence()` cuts anything after the first sentence.
   - Retro Assistant: sprint summary → What Went Well, What Didn't Go Well, Action Items.
 - Priority (H/M/L) and Effort (S/M/L) are rule-based (`inferPriorityEffortFromIdea()`),
   not AI-generated.
 - Real AI is connected: Gemini free tier (`gemini-3.5-flash-lite`) via `GEMINI_API_KEY`
   in `.env.local`. No billing linked to the Google Cloud project, so usage cannot incur
   charges — requests just fail with a 429 past the free quota.
-- Mock response path is used when no API key is set, for both flows. The backlog mock is
+- Mock response path is used when no API key is set, for all flows. The backlog mock is
   deliberately sophisticated (infers persona, intent, business value; avoids meta/framing
   stories like "As a Product Owner, I want to translate an idea..."). The retro mock buckets
   sentences from the summary by sentiment keywords, so it stays grounded without a real call.
 - An OpenAI code path also exists as a secondary provider (used only if `OPENAI_API_KEY`
   is set and `GEMINI_API_KEY` is not) but is unused/untested.
-- Both API routes are protected by a simple in-memory per-IP rate limit
+- All API routes are protected by a simple in-memory per-IP rate limit
   (`app/lib/rateLimit.ts`, 10 requests/minute/IP). It's approximate under serverless
   (each instance has separate memory) but blocks casual abuse of the free AI quota,
   which is the real risk on a public, unauthenticated demo link — not a data/secrets risk,
@@ -39,8 +44,8 @@ project that shows product + engineering + AI skills. Build small, working, and 
 
 ## In Scope Now
 1. **Backlog Assistant** — idea → user story + acceptance criteria + priority/effort. Built.
-2. **Ceremony Assistant** — sprint retro (What Went Well / Didn't / Action Items). Built.
-   Sprint goals generation is a possible future addition, not yet started.
+2. **Ceremony Assistant** — sprint retro (What Went Well / Didn't / Action Items) and
+   sprint goal (planned items → goal). Built.
 
 ## AI Approach
 - Decided: Gemini free tier over Ollama/paid APIs — no local model to run, easy to
