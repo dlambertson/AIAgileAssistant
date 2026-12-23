@@ -5,6 +5,8 @@ artifacts using an LLM:
 
 - **Backlog Assistant** — a rough product idea → a user story, acceptance criteria,
   and Priority/Effort badges.
+- **Sprint Goal Assistant** — the backlog items planned for a sprint → a focused sprint
+  goal and success criteria.
 - **Retro Assistant** — a rough sprint summary → What Went Well, What Didn't Go Well,
   and Action Items.
 
@@ -16,13 +18,13 @@ Portfolio project focused on being small, working, and explainable. See
 - **AI provider**: Gemini's free tier (`gemini-3.5-flash-lite`) — no billing account
   needed, so there's no realistic way to be charged. OpenAI is a secondary provider
   (used only if `OPENAI_API_KEY` is set and `GEMINI_API_KEY` isn't).
-- **Deterministic fallback**: with no API key, both features fall back to a
+- **Deterministic fallback**: with no API key, every feature falls back to a
   rule-based mock instead of failing, so the app is fully demoable with zero setup.
 - **Fail visibly**: a real API key hitting its quota returns a clear error instead of
   silently falling back to the mock, so you always know if you're seeing real AI output.
 - **Rule-based Priority/Effort**: computed with keyword heuristics, not the LLM — kept
   deterministic and separate from generation on purpose.
-- **Per-IP rate limiting**: both API routes cap requests per IP to protect the free AI
+- **Per-IP rate limiting**: all API routes cap requests per IP to protect the free AI
   quota on a public, unauthenticated demo link — see `app/lib/rateLimit.ts`.
 
 ## Run locally
@@ -39,12 +41,14 @@ Run the unit tests with `npm test` (Vitest).
 
 ```
 app/
-  page.tsx                    # Tabbed UI: Backlog Assistant / Retro Assistant
+  page.tsx                    # Tabbed UI: Backlog / Sprint Goal / Retro Assistant
   lib/aiProvider.ts           # Shared Gemini/OpenAI client + JSON response parsing
   lib/backlogHeuristics.ts    # Backlog priority/effort scoring + mock generator (tested)
   lib/retroHeuristics.ts      # Retro mock generator (tested)
-  lib/rateLimit.ts            # Per-IP rate limiting for both API routes (tested)
+  lib/sprintGoalHeuristics.ts # Sprint goal mock generator (tested)
+  lib/rateLimit.ts            # Per-IP rate limiting for all API routes (tested)
   api/generate/route.ts       # Backlog Assistant endpoint
+  api/sprint-goal/route.ts    # Sprint Goal Assistant endpoint
   api/retro/route.ts          # Retro Assistant endpoint
 ```
 
@@ -56,6 +60,7 @@ flowchart LR
 
     subgraph server["Next.js server · rate-limited per IP"]
         gen["Backlog API"]
+        goal["Sprint Goal API"]
         retro["Retro API"]
         ai["AI client"]
         rules["Rule-based logic<br/>Priority/Effort · mock output"]
@@ -66,9 +71,9 @@ flowchart LR
         openai["OpenAI<br/>(optional)"]
     end
 
-    ui --> gen & retro
-    gen & retro --> ai
-    gen & retro --> rules
+    ui --> gen & goal & retro
+    gen & goal & retro --> ai
+    gen & goal & retro --> rules
     ai --> gemini
     ai -.-> openai
 ```
@@ -106,6 +111,33 @@ sequenceDiagram
     UI-->>User: Show results
 ```
 
+### Request flow (Sprint Goal Assistant)
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as Web UI
+    participant API as Sprint Goal API
+    participant AI as AI client
+    participant Gemini
+
+    User->>UI: Enter planned backlog items, click Generate
+    UI->>API: POST /api/sprint-goal
+    API->>API: Check rate limit, validate input
+
+    alt API key configured
+        API->>AI: Request sprint goal + success criteria
+        AI->>Gemini: Prompt
+        Gemini-->>AI: JSON response
+        AI-->>API: Parsed result
+    else No API key
+        API->>API: Build mock result from backlog items
+    end
+
+    API-->>UI: Sprint goal, success criteria
+    UI-->>User: Show results
+```
+
 ### Request flow (Retro Assistant)
 
 ```mermaid
@@ -137,6 +169,9 @@ sequenceDiagram
 
 `POST /api/generate` — `{ "idea": "string" }` →
 `{ "userStory", "acceptanceCriteria": [], "priority": "H|M|L", "effort": "S|M|L" }`
+
+`POST /api/sprint-goal` — `{ "backlogItems": "string" }` →
+`{ "sprintGoal", "successCriteria": [] }`
 
 `POST /api/retro` — `{ "summary": "string" }` →
 `{ "whatWentWell": [], "whatDidntGoWell": [], "actionItems": [] }`
