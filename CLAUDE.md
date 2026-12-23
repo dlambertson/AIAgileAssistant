@@ -17,8 +17,11 @@ project that shows product + engineering + AI skills. Build small, working, and 
   route.ts only allows HTTP-method exports.
 - Unit tests (Vitest, `npm test`) cover the five lib modules: priority/effort scoring,
   all three mock generators, JSON parsing/provider selection in `aiProvider.ts`, and the
-  per-IP rate limit in `rateLimit.ts`. No
-  end-to-end tests yet — deferred as a future step, not needed at this size.
+  per-IP rate limit in `rateLimit.ts`. `app/api/routes.test.ts` covers the three routes with a
+  faked AI call; add any new route to its shared table. No end-to-end tests yet — deferred as
+  a future step, not needed at this size.
+- CI: GitHub Actions (`.github/workflows/ci.yml`) runs `npm run typecheck` and `npm test` on
+  every pull request and on `main`. Vercel does the builds and deploys.
 - Three working flows, switchable via tabs on the single page:
   - Backlog Assistant: idea → User Story, Acceptance Criteria, Priority badge, Effort badge.
   - Sprint Goal Assistant: planned backlog items → one Sprint Goal (no success criteria:
