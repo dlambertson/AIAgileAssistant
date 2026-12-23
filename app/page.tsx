@@ -27,7 +27,6 @@ type RetroResult = {
 type SprintGoalResult = {
   kind: "sprintGoal";
   sprintGoal: string;
-  successCriteria: string[];
   source: Source;
 };
 
@@ -44,7 +43,7 @@ const MODES: Record<Mode, { tab: string; description: string; inputLabel: string
   },
   sprintGoal: {
     tab: "Sprint Goal",
-    description: "Paste the backlog items planned for a sprint and get a focused sprint goal plus success criteria.",
+    description: "Paste the backlog items planned for a sprint and get one focused sprint goal.",
     inputLabel: "Planned backlog items (one per line)",
     placeholder: "Example:\nGuest checkout\nApple Pay support\nOrder confirmation emails"
   },
@@ -113,9 +112,6 @@ export default function HomePage() {
         setResult({
           kind: "sprintGoal",
           sprintGoal: String(data?.sprintGoal || ""),
-          successCriteria: Array.isArray(data?.successCriteria)
-            ? data.successCriteria.map((x: unknown) => String(x))
-            : [],
           source: data?.source === "ai" ? "ai" : "mock"
         });
       } else {
@@ -244,15 +240,6 @@ export default function HomePage() {
           <section style={styles.output}>
             <h2 style={styles.h2}>Sprint goal</h2>
             <div style={styles.box}>{result.sprintGoal}</div>
-
-            <h2 style={styles.h2}>Success criteria</h2>
-            <ul style={styles.list}>
-              {result.successCriteria.map((item, idx) => (
-                <li key={idx} style={styles.listItem}>
-                  {item}
-                </li>
-              ))}
-            </ul>
           </section>
         ) : null}
 

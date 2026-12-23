@@ -21,7 +21,8 @@ project that shows product + engineering + AI skills. Build small, working, and 
   end-to-end tests yet — deferred as a future step, not needed at this size.
 - Three working flows, switchable via tabs on the single page:
   - Backlog Assistant: idea → User Story, Acceptance Criteria, Priority badge, Effort badge.
-  - Sprint Goal Assistant: planned backlog items → Sprint Goal, Success Criteria.
+  - Sprint Goal Assistant: planned backlog items → one Sprint Goal (no success criteria:
+    they repeated the items' own acceptance criteria).
   - Retro Assistant: sprint summary → What Went Well, What Didn't Go Well, Action Items.
 - Priority (H/M/L) and Effort (S/M/L) are rule-based (`inferPriorityEffortFromIdea()`),
   not AI-generated.
@@ -43,7 +44,7 @@ project that shows product + engineering + AI skills. Build small, working, and 
 ## In Scope Now
 1. **Backlog Assistant** — idea → user story + acceptance criteria + priority/effort. Built.
 2. **Ceremony Assistant** — sprint retro (What Went Well / Didn't / Action Items) and
-   sprint goal (planned items → goal + success criteria). Built.
+   sprint goal (planned items → goal). Built.
 
 ## AI Approach
 - Decided: Gemini free tier over Ollama/paid APIs — no local model to run, easy to

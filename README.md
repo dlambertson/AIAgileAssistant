@@ -5,8 +5,8 @@ artifacts using an LLM:
 
 - **Backlog Assistant** — a rough product idea → a user story, acceptance criteria,
   and Priority/Effort badges.
-- **Sprint Goal Assistant** — the backlog items planned for a sprint → a focused sprint
-  goal and success criteria.
+- **Sprint Goal Assistant** — the backlog items planned for a sprint → one focused
+  sprint goal.
 - **Retro Assistant** — a rough sprint summary → What Went Well, What Didn't Go Well,
   and Action Items.
 
@@ -126,7 +126,7 @@ sequenceDiagram
     API->>API: Check rate limit, validate input
 
     alt API key configured
-        API->>AI: Request sprint goal + success criteria
+        API->>AI: Request sprint goal
         AI->>Gemini: Prompt
         Gemini-->>AI: JSON response
         AI-->>API: Parsed result
@@ -134,7 +134,7 @@ sequenceDiagram
         API->>API: Build mock result from backlog items
     end
 
-    API-->>UI: Sprint goal, success criteria
+    API-->>UI: Sprint goal
     UI-->>User: Show results
 ```
 
@@ -171,7 +171,7 @@ sequenceDiagram
 `{ "userStory", "acceptanceCriteria": [], "priority": "H|M|L", "effort": "S|M|L" }`
 
 `POST /api/sprint-goal` — `{ "backlogItems": "string" }` →
-`{ "sprintGoal", "successCriteria": [] }`
+`{ "sprintGoal" }`
 
 `POST /api/retro` — `{ "summary": "string" }` →
 `{ "whatWentWell": [], "whatDidntGoWell": [], "actionItems": [] }`

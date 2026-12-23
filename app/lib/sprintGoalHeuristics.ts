@@ -3,7 +3,6 @@
 
 export type SprintGoalResult = {
   sprintGoal: string;
-  successCriteria: string[];
 };
 
 // Turns pasted text into a clean list of backlog items. Handles one item per line
@@ -27,15 +26,13 @@ function joinNaturally(items: string[]): string {
 export function mockSprintGoalResponse(backlogItems: string): SprintGoalResult {
   // A sprint goal should be focused, so only the first few items shape it. The mock can't
   // find a real theme across items like the AI can; it just stays grounded in the input.
-  const items = parseBacklogItems(backlogItems);
-  const focus = items.slice(0, 3).map((item) => `"${item}"`);
+  const focus = parseBacklogItems(backlogItems)
+    .slice(0, 3)
+    .map((item) => `"${item}"`);
 
   return {
     sprintGoal: focus.length
       ? `Deliver a working, reviewable increment focused on ${joinNaturally(focus)}.`
-      : "Deliver a working, reviewable increment of the highest-priority backlog item.",
-    successCriteria: (items.length ? items : ["The highest-priority item"])
-      .slice(0, 4)
-      .map((item) => `"${item}" meets its acceptance criteria and is demoed at the sprint review.`)
+      : "Deliver a working, reviewable increment of the highest-priority backlog item."
   };
 }

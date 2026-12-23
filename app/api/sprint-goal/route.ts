@@ -7,12 +7,12 @@ export const runtime = "nodejs";
 
 const SYSTEM_PROMPT = [
   "You are an Agile coach helping a team with sprint planning.",
-  "Given the backlog items planned for a sprint, write one sprint goal and its success criteria.",
+  "Given the backlog items planned for a sprint, write one sprint goal.",
   "Return ONLY valid JSON with this shape:",
-  '{ "sprintGoal": "...", "successCriteria": ["...", "..."] }',
+  '{ "sprintGoal": "..." }',
   "The sprint goal must be one or two sentences describing the outcome and why it matters to users or the business, not a list of tasks.",
   "If the items don't share a theme, focus the goal on the most valuable one.",
-  "Give 2-4 success criteria: concise, observable statements grounded in the items. Do not invent numeric targets."
+  "Stay grounded in the items. Do not invent numeric targets."
 ].join("\n");
 
 type ApiResult = SprintGoalResult & { source: "ai" | "mock" };
@@ -27,9 +27,6 @@ async function generateSprintGoal(backlogItems: string): Promise<ApiResult> {
   const parsed = extractJsonObject(content);
   return {
     sprintGoal: String(parsed?.sprintGoal || "").trim(),
-    successCriteria: Array.isArray(parsed?.successCriteria)
-      ? parsed.successCriteria.map((x: unknown) => String(x).trim()).filter(Boolean).slice(0, 5)
-      : [],
     source: "ai"
   };
 }
