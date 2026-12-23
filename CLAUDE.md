@@ -22,7 +22,8 @@ project that shows product + engineering + AI skills. Build small, working, and 
 - Three working flows, switchable via tabs on the single page:
   - Backlog Assistant: idea → User Story, Acceptance Criteria, Priority badge, Effort badge.
   - Sprint Goal Assistant: planned backlog items → one Sprint Goal (no success criteria:
-    they repeated the items' own acceptance criteria).
+    they repeated the items' own acceptance criteria). Kept to one sentence: the prompt asks
+    for max 25 words, and `firstSentence()` cuts anything after the first sentence.
   - Retro Assistant: sprint summary → What Went Well, What Didn't Go Well, Action Items.
 - Priority (H/M/L) and Effort (S/M/L) are rule-based (`inferPriorityEffortFromIdea()`),
   not AI-generated.

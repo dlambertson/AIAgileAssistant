@@ -17,6 +17,14 @@ export function parseBacklogItems(text: string): string[] {
     .filter(Boolean);
 }
 
+// Keeps only the first sentence. A sentence ends at . ! or ? followed by a space and a capital
+// letter, unless a single letter comes before it (so "U.S. Customers" isn't cut in half).
+export function firstSentence(text: string): string {
+  const oneLine = text.replace(/\s+/g, " ").trim();
+  const end = oneLine.search(/(?<!\b[A-Za-z])[.!?] (?=[A-Z])/);
+  return end === -1 ? oneLine : oneLine.slice(0, end + 1);
+}
+
 // ["a", "b", "c"] -> "a, b and c"
 function joinNaturally(items: string[]): string {
   if (items.length <= 1) return items.join("");

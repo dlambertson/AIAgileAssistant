@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAIContent, extractJsonObject } from "../../lib/aiProvider";
-import { mockSprintGoalResponse, type SprintGoalResult } from "../../lib/sprintGoalHeuristics";
+import { firstSentence, mockSprintGoalResponse, type SprintGoalResult } from "../../lib/sprintGoalHeuristics";
 import { getClientIp, isRateLimited } from "../../lib/rateLimit";
 
 export const runtime = "nodejs";
@@ -10,7 +10,8 @@ const SYSTEM_PROMPT = [
   "Given the backlog items planned for a sprint, write one sprint goal.",
   "Return ONLY valid JSON with this shape:",
   '{ "sprintGoal": "..." }',
-  "The sprint goal must be one or two sentences describing the outcome and why it matters to users or the business, not a list of tasks.",
+  "The sprint goal must be exactly one concise, high-level sentence of at most 25 words.",
+  "Describe the outcome and who benefits. Do not list the individual items or implementation details.",
   "If the items don't share a theme, focus the goal on the most valuable one.",
   "Stay grounded in the items. Do not invent numeric targets."
 ].join("\n");
@@ -26,7 +27,8 @@ async function generateSprintGoal(backlogItems: string): Promise<ApiResult> {
 
   const parsed = extractJsonObject(content);
   return {
-    sprintGoal: String(parsed?.sprintGoal || "").trim(),
+    // The prompt asks for one sentence; this guarantees it if the AI adds more.
+    sprintGoal: firstSentence(String(parsed?.sprintGoal || "")),
     source: "ai"
   };
 }

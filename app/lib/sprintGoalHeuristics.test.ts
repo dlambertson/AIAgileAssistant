@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mockSprintGoalResponse, parseBacklogItems } from "./sprintGoalHeuristics";
+import { firstSentence, mockSprintGoalResponse, parseBacklogItems } from "./sprintGoalHeuristics";
 
 describe("parseBacklogItems", () => {
   it("strips bullets and numbering from one-item-per-line input", () => {
@@ -16,6 +16,21 @@ describe("parseBacklogItems", () => {
       "Upgrade to v2.1 of the API",
       "Add guest checkout"
     ]);
+  });
+});
+
+describe("firstSentence", () => {
+  it("drops everything after the first sentence, including across line breaks", () => {
+    expect(firstSentence("Let shoppers pay faster. This boosts sales. It also helps support.")).toBe(
+      "Let shoppers pay faster."
+    );
+    expect(firstSentence("Let shoppers try it!\nThen measure it.")).toBe("Let shoppers try it!");
+  });
+
+  it("leaves a single sentence alone, even with periods inside it", () => {
+    const goal = "Give U.S. Customers a faster checkout on v2.1 of the app.";
+    expect(firstSentence(`  ${goal} `)).toBe(goal);
+    expect(firstSentence("")).toBe("");
   });
 });
 
