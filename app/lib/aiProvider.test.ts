@@ -69,4 +69,26 @@ describe("getAIContent", () => {
 
     await expect(getAIContent("system", "user")).rejects.toThrow(QUOTA_ERROR_MESSAGE);
   });
+
+  it("prefers Gemini when both keys are set", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.OPENAI_API_KEY = "test-key";
+    (fetch as any).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ candidates: [{ content: { parts: [{ text: "{}" }] } }] })
+    });
+
+    await getAIContent("system", "user");
+    expect((fetch as any).mock.calls[0][0]).toContain("generativelanguage.googleapis.com");
+  });
+
+  it("throws on other provider errors and on empty replies", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    (fetch as any).mockResolvedValue({ ok: false, status: 503, text: async () => "overloaded" });
+    await expect(getAIContent("system", "user")).rejects.toThrow("503");
+
+    (fetch as any).mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
+    await expect(getAIContent("system", "user")).rejects.toThrow("missing content");
+  });
 });

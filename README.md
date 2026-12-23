@@ -35,7 +35,13 @@ Portfolio project focused on being small, working, and explainable. See
    app still runs and returns mock responses.
 3. `npm run dev` → open [http://localhost:3000](http://localhost:3000)
 
-Run the unit tests with `npm test` (Vitest).
+Run the tests with `npm test` (Vitest) and the type check with `npm run typecheck`.
+
+## CI/CD
+
+GitHub Actions runs the tests and type check on every pull request and on `main`
+(`.github/workflows/ci.yml`). Vercel builds a preview of each branch and deploys `main`.
+The tests use fake AI replies, so they need no API key.
 
 ## Project structure
 
@@ -47,6 +53,7 @@ app/
   lib/retroHeuristics.ts      # Retro mock generator (tested)
   lib/sprintGoalHeuristics.ts # Sprint goal mock generator (tested)
   lib/rateLimit.ts            # Per-IP rate limiting for all API routes (tested)
+  api/routes.test.ts          # Tests for all three endpoints (AI calls faked)
   api/generate/route.ts       # Backlog Assistant endpoint
   api/sprint-goal/route.ts    # Sprint Goal Assistant endpoint
   api/retro/route.ts          # Retro Assistant endpoint
@@ -178,5 +185,5 @@ sequenceDiagram
 
 ## Scope
 
-Out of scope for now: auth/login, chat-style UI, refinement/risk analysis, hosted
+Out of scope for now: auth/login, chat-style UI, refinement/risk analysis, AWS
 deployment. See [CLAUDE.md](./CLAUDE.md) for the reasoning and what's next.
